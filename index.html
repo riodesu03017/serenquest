@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SerenQuest デモ</title>
+<meta name="claude:search" content="SerenQuestの動くデモ。好きなものを3つ入力すると、AIが好きの正体の仮説を立て、街で試すクエストを出す。写真と気分を記録するとAIが手がかりを返し、3回のクエストの後に好きの正体と活かせる分野を種明かしする。体験型の自己分析アプリ、ミント色のスマホ画面風。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#f2fbf9;--card:#ffffff;--ink:#1b2340;--mute:#5d6a80;--teal:#1fb5a3;--deep:#0f9384;--line:#d6ece8;--hi:#fff1a8;--soft:#e3f7f3;--sun:#ffc93c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:linear-gradient(180deg,#e6f8f4,#f7fcfb 40%,#fffbe9);min-height:100vh;color:var(--ink);font:16px/1.6 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible,label:focus-within{outline:3px solid var(--teal);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:linear-gradient(120deg,#20bfa9,#43d3b0 55%,#8fe3c0);color:#fff;padding:22px 16px 30px;position:relative;overflow:hidden}
+header::after{content:"";position:absolute;right:-40px;top:-60px;width:220px;height:220px;border-radius:50%;background:rgba(255,241,168,.35)}
+header .in{max-width:620px;margin:auto;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;font-weight:900;font-size:30px;letter-spacing:.01em}
+.logo svg{flex:none}
+header p{margin:0;font-size:15px;opacity:.92;flex-basis:100%}
+</style>
+<style>
+#intro{position:fixed;inset:0;z-index:9;background:radial-gradient(circle at 50% 38%,#6fe3c9,#1fb5a3 55%,#128f81);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;cursor:pointer;transition:opacity .6s}
+#intro.out{opacity:0;pointer-events:none}
+#intro .needle{transform-origin:60px 60px;animation:spin 1.6s cubic-bezier(.2,.7,.2,1) forwards}
+@keyframes spin{0%{transform:rotate(-720deg)}80%{transform:rotate(28deg)}100%{transform:rotate(18deg)}}
+#intro h2{font-size:clamp(20px,5vw,30px);font-weight:900;margin:0;text-align:center;min-height:1.4em;padding:0 16px}
+#intro .nm{font-size:22px;font-weight:900;letter-spacing:.04em;opacity:0;animation:fade .8s 2.6s forwards}
+#intro small{opacity:.7;font-size:13px}
+@keyframes fade{to{opacity:1}}
+</style>
+<div id="intro" role="button" tabindex="0" aria-label="タップしてはじめる">
+<svg width="120" height="120" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="none" stroke="#fff" stroke-width="5"/><circle cx="60" cy="60" r="40" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="2" stroke-dasharray="3 7"/><g class="needle"><path d="M60 18l11 42-11 42-11-42z" fill="#ffe896"/><path d="M60 60l11 0-11 42-11-42z" fill="rgba(255,255,255,.55)"/></g><circle cx="60" cy="60" r="6" fill="#128f81" stroke="#fff" stroke-width="2"/></svg>
+<h2 id="typed"></h2>
+<div class="nm">SerenQuest</div>
+<small>タップしてはじめる</small>
+</div>
+<header><div class="in">
+<div class="logo"><svg width="38" height="38" viewBox="0 0 38 38" aria-hidden="true"><circle cx="19" cy="19" r="17" fill="none" stroke="#fff" stroke-width="3"/><path d="M19 7l4.5 12L19 31l-4.5-12z" fill="#ffe896"/><circle cx="19" cy="19" r="2.6" fill="#1fb5a3"/></svg>SerenQuest</div>
+<p>あなたの「好き」には、まだ知らない理由がある。</p>
+</div></header>
+
+<style>
+main{max-width:620px;margin:-14px auto 40px;padding:0 16px}
+.steps{display:flex;gap:6px;margin:0 0 14px}
+.steps i{flex:1;height:7px;border-radius:4px;background:var(--line);overflow:hidden;position:relative}
+.steps i::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#1fb5a3,#ffc93c);transform:scaleX(0);transform-origin:left;transition:transform .7s ease-out}
+.steps i.on::after{transform:none}
+.card{background:var(--card);border-radius:22px;padding:24px 20px;box-shadow:0 10px 30px rgba(18,124,114,.12)}
+h1{font-size:26px;line-height:1.3;margin:0 0 6px;font-weight:900}
+h2{font-size:18px;margin:18px 0 8px}
+.lead{color:var(--mute);margin:0 0 18px;font-size:15px}
+.field{display:block;margin:0 0 12px}
+.field span{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
+input[type=text],textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:14px;padding:12px 14px}
+textarea{min-height:76px;resize:vertical}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.btn{min-height:50px;border:0;border-radius:25px;padding:0 22px;background:linear-gradient(120deg,#1fb5a3,#3fd0a8);color:#fff;font-weight:700;flex:1;box-shadow:0 6px 16px rgba(31,181,163,.35);transition:transform .15s}
+.btn:hover{transform:translateY(-2px)}.btn:active{transform:scale(.97)}
+.btn.ready{animation:glow 1.6s ease-in-out infinite}
+@keyframes glow{50%{box-shadow:0 6px 26px rgba(255,201,60,.8)}}
+.btn.sub{background:var(--soft);color:var(--deep);flex:0 0 auto;box-shadow:none}
+.btn:disabled{opacity:.55;cursor:wait}
+.note{font-size:13px;color:var(--mute);margin:14px 0 0}
+.tag{display:inline-block;font-size:13px;font-weight:700;color:var(--deep);background:var(--soft);border-radius:12px;padding:2px 10px;margin-bottom:8px}
+</style>
+<main>
+<div class="steps" id="steps"><i class="on"></i><i></i><i></i><i></i></div>
+<section class="card" id="view" aria-live="polite">
+<span class="tag">STEP 1　好きなものを入力</span>
+<h1>好きなものを3つ教えてください</h1>
+<p class="lead">趣味でも、つい夢中になることでも。</p>
+<form id="likes">
+<label class="field"><span>好きなもの 1</span><input type="text" id="l0" placeholder="例：野球観戦" maxlength="30"></label>
+<label class="field"><span>好きなもの 2</span><input type="text" id="l1" placeholder="例：ゲーム" maxlength="30"></label>
+<label class="field"><span>好きなもの 3</span><input type="text" id="l2" placeholder="例：歴史" maxlength="30"></label>
+<div class="row"><button class="btn" type="submit" id="go">好きの正体をさぐる</button><button class="btn sub" type="button" id="sample">例を入れる</button></div>
+</form>
+</section>
+<p class="note" id="mode">AIを準備しています…</p>
+</main>
+
+<style>
+.locks{display:grid;gap:10px;margin:14px 0}
+.lock{display:flex;gap:12px;align-items:center;background:var(--soft);border-radius:16px;padding:14px}
+.lock b{display:block}
+.lock small{color:var(--mute)}
+.lock svg{flex:none}
+.quest{background:linear-gradient(130deg,#1fb5a3,#2fc7c0);color:#fff;border-radius:18px;padding:18px;margin:6px 0 16px}
+.quest h1{color:#fff;font-size:22px}
+.quest p{margin:4px 0 0;opacity:.95}
+.quest .meta{font-size:13px;opacity:.85;margin-top:10px}
+.mood{display:flex;gap:10px}
+.mood label{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;border:2px solid var(--line);border-radius:16px;padding:10px 4px;cursor:pointer;font-size:14px}
+.mood input{position:absolute;opacity:0}
+.mood label:has(input:checked){border-color:var(--teal);background:var(--soft)}
+.mood span{font-size:28px;line-height:1}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips label{border:2px solid var(--line);border-radius:20px;padding:8px 14px;cursor:pointer;font-size:14px}
+.chips input{position:absolute;opacity:0}
+.chips label:has(input:checked){border-color:var(--teal);background:var(--soft);color:var(--deep);font-weight:700}
+.photo{display:flex;gap:12px;align-items:center;border:2px dashed var(--line);border-radius:16px;padding:12px;cursor:pointer}
+.photo img{width:84px;height:64px;object-fit:cover;border-radius:10px;display:none}
+.map{margin:0 0 16px}
+.map svg{display:block;width:100%;height:auto}
+.map p{margin:8px 0 0;font-size:14px}
+.map small{color:var(--mute);font-size:13px}
+.clue{background:linear-gradient(130deg,#e3f7f3,#fff6cf);border-radius:18px;padding:18px;margin:10px 0;animation:pop .5s ease-out}
+.clue b{color:var(--deep);font-size:18px}
+.dots{display:flex;gap:8px;margin:12px 0 4px}
+.dots i{width:18px;height:18px;border-radius:50%;background:var(--line)}
+.dots i.on{background:var(--teal)}
+.dots i.new{animation:popin .6s cubic-bezier(.3,1.7,.5,1)}
+@keyframes popin{0%{transform:scale(0)}100%{transform:scale(1)}}
+.answer{background:linear-gradient(130deg,#fff1a8,#ffe07a);box-shadow:0 0 0 rgba(255,201,60,.0);animation:unveil 1s .9s cubic-bezier(.2,1.4,.4,1) both,halo 2.4s 1.9s ease-in-out infinite;border-radius:18px;padding:20px;font-size:22px;font-weight:900;line-height:1.45;text-align:center;margin:10px 0 16px}
+ul.ev{margin:0;padding-left:1.2em}
+ul.ev li{margin:4px 0}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.fields span{opacity:0;animation:pop .45s ease-out forwards;border:2px solid var(--teal);border-radius:20px;padding:8px 10px;text-align:center;font-weight:700;color:var(--deep);font-size:14px}
+.lock{opacity:0;transform:translateY(-14px);animation:drop .6s ease-out forwards}
+.lock:nth-child(2){animation-delay:.45s}.lock:nth-child(3){animation-delay:.9s}
+@keyframes drop{to{opacity:1;transform:none}}
+.lock{position:relative;overflow:hidden}
+.lock::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.65) 50%,transparent 70%);transform:translateX(-100%);animation:shine 1.2s 1.4s ease-in-out}
+@keyframes shine{to{transform:translateX(100%)}}
+.quest{position:relative;animation:pop .5s ease-out}
+@keyframes pop{0%{transform:scale(.94);opacity:0}100%{transform:none;opacity:1}}
+.stamp{position:absolute;right:14px;top:-14px;background:#ffe896;color:#7a5a00;font-weight:900;font-size:14px;border:3px solid #7a5a00;border-radius:10px;padding:2px 10px;transform:rotate(8deg);animation:stamp .5s .35s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes stamp{0%{transform:rotate(8deg) scale(2.4);opacity:0}100%{transform:rotate(8deg) scale(1);opacity:1}}
+.ping{transform-origin:170px 96px;animation:ping 1.6s ease-out 3}
+@keyframes ping{0%{transform:scale(.1);opacity:.9}100%{transform:scale(1.15);opacity:0}}
+.area{transform-origin:170px 96px;animation:grow 1s .3s ease-out both}
+@keyframes grow{from{transform:scale(0);opacity:0}}
+.share{margin-top:22px;border-top:2px dashed var(--line);padding-top:18px}
+.scard{background:linear-gradient(130deg,#1fb5a3,#43d3b0 60%,#ffe07a);color:#fff;border-radius:18px;padding:18px 20px;box-shadow:0 8px 20px rgba(31,181,163,.3)}
+.scard small{opacity:.9;font-size:13px}
+.scard b{display:block;font-size:20px;line-height:1.4;margin:6px 0}
+.sbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.sbtns a,.sbtns button{flex:1 1 30%;min-height:46px;display:flex;align-items:center;justify-content:center;border-radius:23px;font-weight:700;font-size:14px;text-decoration:none;border:0}
+.sx{background:#111;color:#fff}.sl{background:#06c755;color:#fff}.sc{background:var(--soft);color:var(--deep)}
+.spin{display:flex;flex-direction:column;align-items:center;gap:14px;padding:34px 0;color:var(--mute);text-align:center}
+.spin svg .nd{transform-origin:30px 30px;animation:sway 1.4s ease-in-out infinite}
+@keyframes sway{0%,100%{transform:rotate(-35deg)}50%{transform:rotate(35deg)}}
+.spin .tip{font-size:13px;min-height:1.6em}
+@keyframes unveil{0%{transform:scale(.6) rotate(-3deg);opacity:0;filter:blur(6px)}100%{transform:none;opacity:1;filter:none}}
+@keyframes halo{50%{box-shadow:0 0 28px rgba(255,201,60,.75)}}
+.mood label:has(input:checked) span{animation:bounce .5s}
+@keyframes bounce{40%{transform:translateY(-8px) scale(1.15)}}
+.photo img{animation:drop .5s ease-out}
+.cf{position:fixed;top:-12px;width:9px;height:14px;border-radius:2px;z-index:8;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
+.wait-ans{font-size:20px;font-weight:900;text-align:center;color:var(--deep);margin:6px 0;animation:fade .6s forwards}
+@keyframes r{to{transform:rotate(1turn)}}
+</style>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const view=$('#view'), modeEl=$('#mode');
+let sample=null, canImg=false;
+const S={likes:[],hyp:[],quests:[],q:0,clues:[],score:[0,0,0],offline:false};
+const LOCK='<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect x="6" y="13" width="18" height="13" rx="3" fill="#2aa597"/><path d="M10 13V10a5 5 0 0 1 10 0v3" fill="none" stroke="#2aa597" stroke-width="3"/></svg>';
+const MAP=`<svg viewBox="0 0 360 200" role="img" aria-label="現在地のまわりの探索エリアを示す地図のイメージ">
+<rect width="360" height="200" rx="16" fill="#eef3ec"/>
+<path d="M0 150 C80 135 140 175 220 160 S330 140 360 150 L360 175 C320 168 280 185 220 185 S90 165 0 178Z" fill="#bfe1ee"/>
+<rect x="232" y="24" width="96" height="58" rx="10" fill="#cfe8c8"/><text x="280" y="58" font-size="12" text-anchor="middle" fill="#3d7a46">公園</text>
+<g stroke="#fff" stroke-width="12" stroke-linecap="round"><path d="M0 70H360M0 122H360M70 0V200M170 0V200M262 92V200"/></g>
+<g stroke="#e3e9e2" stroke-width="1.5" fill="none"><path d="M0 70H360M0 122H360M70 0V200M170 0V200"/></g>
+<rect x="96" y="84" width="54" height="26" rx="6" fill="#d9dee8"/><text x="123" y="101" font-size="11" text-anchor="middle" fill="#45506a">駅</text>
+<rect x="190" y="132" width="56" height="20" rx="5" fill="#e7dccb"/><text x="218" y="146" font-size="10" text-anchor="middle" fill="#6f5d43">商店街</text>
+<circle class="ping" cx="170" cy="96" r="78" fill="none" stroke="#2aa597" stroke-width="3"/>
+<circle class="area" cx="170" cy="96" r="78" fill="rgba(42,165,151,.16)" stroke="#2aa597" stroke-width="2.5" stroke-dasharray="7 6"/>
+<circle cx="170" cy="96" r="9" fill="#2aa597" stroke="#fff" stroke-width="3"/>
+<text x="170" y="12" font-size="11" text-anchor="middle" fill="#127c72" font-weight="700">探索エリア　半径300m</text>
+<text x="188" y="92" font-size="11" fill="#127c72" font-weight="700">あなた</text></svg>`;
+const RULES='日本語で答える。句読点は「、」と「。」を使う。クエストは公共の場所で5〜15分、無料ででき、人の顔を撮らない、私有地や危険な場所・夜間の人気のない場所に行かせない内容にする。特定の店や施設名は出さない。答えは指定のJSONのみ。';
+
+function steps(n){document.querySelectorAll('#steps i').forEach((e,i)=>e.classList.toggle('on',i<=n))}
+const TIPS=['好きの裏にある「理由」を探しています','街は、自分を知るための実験場','手がかりは、心が動いた瞬間にある','偶然を、ちょっとだけ設計しています'];
+let tipT=null;
+function wait(msg){clearInterval(tipT);view.innerHTML=`<div class="spin"><svg width="60" height="60" viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="26" fill="#e3f7f3" stroke="#1fb5a3" stroke-width="3"/><g class="nd"><path d="M30 8l6 22-6 22-6-22z" fill="#ffc93c"/></g><circle cx="30" cy="30" r="4" fill="#0f9384"/></svg><b>${esc(msg)}</b><span class="tip" id="tip"></span></div>`;let k=0;const t=()=>{const e=$('#tip');if(!e){clearInterval(tipT);return}e.textContent=TIPS[k++%TIPS.length]};t();tipT=setInterval(t,1800)}
+function confetti(n){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;const cs=['#1fb5a3','#ffc93c','#ff8fa3','#7ad7f0','#b39cff'];for(let i=0;i<n;i++){const d=document.createElement('i');d.className='cf';d.style.left=Math.random()*100+'vw';d.style.background=cs[i%cs.length];d.style.animationDuration=(1.6+Math.random()*1.6)+'s';d.style.animationDelay=(Math.random()*.4)+'s';document.body.appendChild(d);setTimeout(()=>d.remove(),3800)}}
+
+// ---------- fallback (example data) ----------
+const FB={
+ hyp:[{name:'戦略・展開予測',why:'野球の配球や試合展開を読む楽しさ'},{name:'仕組みの理解',why:'ゲームのルールや歴史の因果をたどる楽しさ'},{name:'人との一体感',why:'球場で大勢と盛り上がる楽しさ'}],
+ quests:[{title:'街に隠された工夫を探そう',body:'駅前や交差点で、人が迷わず動けるようにする工夫（案内板、床の線、配置など）を1つ見つけて撮影しよう。',minutes:10},
+ {title:'人の流れを観察し、次を予測しよう',body:'広場や通路で3分間、人の流れを観察しよう。次に人がどこへ向かうか予測して、当たったか確かめよう。',minutes:10},
+ {title:'異なる2つの場所で、人が集まる理由を考えよう',body:'広場と商店街など、性格の違う2つの場所で人が集まっている所を撮影し、共通する理由を考えよう。',minutes:15}],
+ clue:['物事の裏側にある理由に惹かれる傾向がありそうです。','人の動きから、次に起きることを予測するのを楽しんでいるようです。','違う場所に共通するパターンを見つけたとき、心が動いているようです。'],
+ reveal:{essence:'一見バラバラな出来事から、隠れた法則を見つけること',common:'野球の配球、ゲームの攻略、歴史の因果はどれも「バラバラな出来事の裏にある法則を読み解く」楽しさでつながっています。',fields:['データ分析','マーケティングリサーチ','研究開発','システム設計']}
+};
+
+async function ai(prompt,opts){
+ if(!sample||S.offline) throw new Error('offline');
+ try{return await sample.json(prompt,Object.assign({modelTier:'default'},opts||{}));}
+ catch(e){ if(e&&(e.code==='not_granted'||e.code==='rate_limited')){S.offline=true;setMode()} throw e;}
+}
+function setMode(){modeEl.textContent=(sample&&!S.offline)?'AIの回答はClaudeがその場で生成しています。':'AIに接続できないため、用意した例の回答で動いています。'}
+
+// ---------- step 1 ----------
+const chk=()=>$('#go').classList.toggle('ready',[0,1,2].every(i=>$('#l'+i).value.trim()));
+[0,1,2].forEach(i=>$('#l'+i).addEventListener('input',chk));
+$('#sample').onclick=()=>{['野球観戦','ゲーム','歴史'].forEach((v,i)=>$('#l'+i).value=v);chk()};
+$('#likes').onsubmit=async e=>{
+ e.preventDefault();
+ const likes=[0,1,2].map(i=>$('#l'+i).value.trim()).filter(Boolean);
+ if(likes.length<3){$('#l'+likes.length).focus();return}
+ S.likes=likes; steps(1); wait('AIが「好きの正体」の仮説を立てています…');
+ try{
+  const r=await ai(`あなたは体験型自己理解サービスSerenQuestのAI。ユーザーの好きなもの：${likes.join('、')}。
+これらに共通する「好きの理由（好きの正体）」の仮説を3つ立てる。互いに違う方向の仮説にする。各仮説は8〜12文字の名前と、どの好きなものに関係するかの短い理由。
+さらに仮説を確かめるための、街でできるクエストを1つ目だけ作る（3つの仮説のどれを主に確かめるかをhypothesisに0〜2で）。${RULES}
+形式：{"hyp":[{"name":"","why":""}],"quest":{"title":"","body":"","minutes":10,"hypothesis":0}}`);
+  S.hyp=r.hyp.slice(0,3); S.quests=[r.quest];
+ }catch(err){S.hyp=FB.hyp; S.quests=[FB.quests[0]]; S.offline=S.offline||!sample; }
+ setMode(); showHyp();
+};
+
+function showHyp(){
+ view.innerHTML=`<span class="tag">STEP 2　仮説を生成</span><h1>あなたの「好き」に隠された3つの可能性</h1>
+ <p class="lead">まだ答えではありません。街でのクエストで手がかりを集めると、明かされます。</p>
+ <div class="locks">${[0,1,2].map(i=>`<div class="lock">${LOCK}<div><b>仮説 ${i+1}</b><small>${esc(S.likes[i%3])} などから見つかった可能性</small></div></div>`).join('')}</div>
+ <div class="row"><button class="btn" id="start">クエストに出発</button></div>`;
+ $('#start').onclick=showQuest;
+}
+
+// ---------- step 3 ----------
+function showQuest(){
+ steps(2); const q=S.quests[S.q];
+ view.innerHTML=`<span class="tag">STEP 3　街でクエスト　${S.q+1} / 3</span>
+ <div class="quest"><span class="stamp">QUEST ${S.q+1} 受注</span><h1>${esc(q.title)}</h1><p>${esc(q.body)}</p><div class="meta">目安 ${esc(q.minutes||10)}分・無料・公共の場所</div></div>
+ <div class="map">${MAP}<p>この範囲の公共の場所で探そう。行き先は決めません。<br><small>イメージ図です。実装時は地図APIで現在地周辺を表示し、夜間や人の少ない場所は除外します。</small></p></div>
+ <form id="rec">
+ <h2>写真（任意）</h2>
+ <label class="photo"><input type="file" id="ph" accept="image/*" hidden><img id="pv" alt="選んだ写真"><span id="pl">写真を選ぶ　人の顔は写さないでください</span></label>
+ <h2>そのときの気分</h2>
+ <div class="mood">${[['☀','夢中になった',2],['⛅','まあまあ',1],['☁','いまひとつ',0]].map(([ic,t,v])=>`<label><input type="radio" name="m" value="${v}" ${v==2?'checked':''}><span aria-hidden="true">${ic}</span>${t}</label>`).join('')}</div>
+ <h2>何が面白かった？</h2>
+ <div class="chips">${['仕組みや工夫','人の動き','見た目や雰囲気','改善のアイデア','歴史や背景'].map((t,i)=>`<label><input type="checkbox" name="c" value="${t}" ${i==0?'checked':''}>${t}</label>`).join('')}</div>
+ <label class="field" style="margin-top:12px"><span>ひとこと感想（任意）</span><textarea id="tx" maxlength="200" placeholder="例：床の線だけで人の流れが分かれていて面白かった"></textarea></label>
+ <div class="row"><button class="btn" type="submit">手がかりを記録する</button></div>
+ </form><p class="note">写真はAIの読み取りにだけ使い、保存しません。</p>`;
+ let photo=null;
+ $('#ph').onchange=async e=>{const f=e.target.files[0]; if(!f) return; photo=await shrink(f); const u=URL.createObjectURL(photo); const im=$('#pv'); im.src=u; im.style.display='block'; $('#pl').textContent='写真を選びました';};
+ $('#rec').onsubmit=async e=>{e.preventDefault();
+  const mood=+document.querySelector('input[name=m]:checked').value;
+  const chips=[...document.querySelectorAll('input[name=c]:checked')].map(x=>x.value);
+  await record(q,mood,chips,$('#tx').value.trim(),photo);
+ };
+}
+
+function shrink(file){return new Promise(res=>{const img=new Image();img.onload=()=>{const k=Math.min(1,1024/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);c.toBlob(b=>res(b||file),'image/jpeg',.85)};img.onerror=()=>res(null);img.src=URL.createObjectURL(file)})}
+
+async function record(q,mood,chips,text,photo){
+ wait(photo&&canImg?'AIが写真と記録から手がかりを読み取っています…':'AIが記録から手がかりを読み取っています…');
+ const moodT=['いまひとつ','まあまあ','夢中になった'][mood];
+ const last=S.q>=2;
+ let r;
+ try{
+  r=await ai(`あなたは体験型自己理解サービスSerenQuestのAI。好きなもの：${S.likes.join('、')}。
+仮説：${S.hyp.map((h,i)=>i+':'+h.name).join('、')}（ユーザーにはまだ秘密）。
+今回のクエスト：「${q.title}」${q.body}
+記録：気分=${moodT}、面白かった点=${chips.join('、')||'なし'}、感想=${text||'なし'}${photo&&canImg?'、写真あり（添付）':'、写真なし'}。
+これまでの手がかり：${S.clues.join(' / ')||'なし'}。
+1) 写真と記録から読み取れる具体的な手がかりを1文で（仮説名は出さず「〜に惹かれる傾向がありそうです。」の形）。写真があれば何が写っているかに触れる。
+2) 各仮説を支持する度合いを-1〜2の整数で。
+${last?'3) next_questはnull。':'3) 手がかりが少ない仮説を確かめる次のクエストを1つ。前と違う種類（観察、予測、比較、改善、創造など）にする。'}${RULES}
+形式：{"clue":"","support":[0,0,0],"next_quest":${last?'null':'{"title":"","body":"","minutes":10}'}}`, photo&&canImg?{images:[photo]}:{});
+ }catch(err){ r={clue:FB.clue[S.q],support:[[1,2,0],[2,1,0],[0,2,0]][S.q],next_quest:last?null:FB.quests[S.q+1]} }
+ S.clues.push(r.clue); (r.support||[]).forEach((v,i)=>S.score[i]+=(+v||0)+(mood==2&&v>0?1:0));
+ if(!last) S.quests.push(r.next_quest||FB.quests[S.q+1]);
+ setMode(); showClue(last);
+}
+
+function showClue(last){
+ steps(2);
+ view.innerHTML=`<span class="tag">STEP 4・5　体験を記録・仮説を更新</span>
+ <div class="clue"><b>新たな手がかりを発見！</b><p style="margin:8px 0 0">${esc(S.clues[S.clues.length-1])}</p></div>
+ <div class="dots" aria-label="集まった手がかり ${S.clues.length} / 3">${[0,1,2].map(i=>`<i class="${i<S.clues.length?'on':''}${i==S.clues.length-1?' new':''}"></i>`).join('')}</div>
+ <p class="note" style="margin-top:4px">集まった手がかり ${S.clues.length} / 3</p>
+ <div class="row"><button class="btn" id="nx">${last?'好きの正体を明かす':'次のクエストへ'}</button></div>`;
+ $('#nx').onclick=last?reveal:()=>{S.q++;showQuest()};
+ confetti(26);
+}
+
+// ---------- step 6 ----------
+async function reveal(){
+ steps(3); wait('AIが手がかりをつないで、好きの正体を言葉にしています…');
+ let r;
+ try{
+  r=await ai(`あなたは体験型自己理解サービスSerenQuestのAI。好きなもの：${S.likes.join('、')}。
+仮説と蓄積スコア：${S.hyp.map((h,i)=>h.name+'='+S.score[i]).join('、')}。
+クエストで得た手がかり：${S.clues.join(' / ')}。
+3つの好きなものと手がかりを一つにつなぐ「好きの正体」を、誰にでも当てはまる言い方を避けて具体的に20〜30文字で。
+共通点の説明（3つの好きなものの名前を入れて1〜2文）、根拠（手がかりを短く3つ）、興味を活かせる可能性のある職種・分野を4つ（適性の断定はしない）。${RULES}
+形式：{"essence":"","common":"","evidence":["","",""],"fields":["","","",""]}`,{modelTier:'complex'});
+ }catch(err){ r=Object.assign({},FB.reveal,{evidence:S.clues}) }
+ setMode();
+ view.innerHTML=`<span class="tag">STEP 6　好きの正体を発見</span><h1>あなたの好きの正体は……</h1><div class="wait-ans" style="opacity:0">じゃん！</div>
+ <div class="answer">${esc(r.essence)}</div>
+ <h2>3つの「好き」の共通点</h2><p style="margin:0">${esc(r.common)}</p>
+ <h2>根拠になった手がかり</h2><ul class="ev">${(r.evidence||S.clues).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+ <h2>興味を活かせる可能性のある分野</h2><div class="fields">${(r.fields||[]).slice(0,4).map((x,i)=>`<span style="animation-delay:${2.2+i*.25}s">${esc(x)}</span>`).join('')}</div>
+ <h2>この答えは、しっくりきますか？</h2>
+ <div class="row"><button class="btn" id="yes">しっくりくる</button><button class="btn sub" id="no">少し違う</button></div>
+ <p class="note" id="fb">AIは答えを断定しません。最後に決めるのはあなたです。</p>
+ <div class="share"><h2 style="margin-top:0">好きの正体をシェアする</h2>
+ <div class="scard"><small>SerenQuestで見つけた、私の好きの正体</small><b>${esc(r.essence)}</b><small>${esc(S.likes.join(' × '))}</small></div>
+ <div class="sbtns"><a class="sx" id="sx" target="_blank" rel="noopener">Xでシェア</a><a class="sl" id="sl" target="_blank" rel="noopener">LINEで送る</a><button class="sc" id="scp" type="button">文をコピー</button></div>
+ <p class="note">シェアされるのは好きの正体と好きなものだけです。写真や位置情報は含みません。</p></div>`;
+ const stx=`${S.likes.join('×')}が好きな私の「好きの正体」は「${r.essence}」でした。あなたの好きの理由は？ #SerenQuest #好きの正体`;
+ $('#sx').href='https://x.com/intent/post?text='+encodeURIComponent(stx);
+ $('#sl').href='https://line.me/R/share?text='+encodeURIComponent(stx);
+ $('#scp').onclick=async()=>{try{await navigator.clipboard.writeText(stx);$('#scp').textContent='コピーしました'}catch(e){$('#scp').textContent='コピーできませんでした'}};
+ setTimeout(()=>confetti(70),1000);
+ $('#yes').onclick=()=>{confetti(40);$('#fb').textContent='記録しました。この正体をもとに、次は関連する分野の体験クエストを提案します。'};
+ $('#no').onclick=()=>{$('#fb').textContent='ありがとうございます。手がかりが足りない仮説を確かめる追加クエストを用意します。'};
+}
+
+// ---------- intro ----------
+{
+ const intro=$('#intro'), typed=$('#typed'), msg='あなたの「好き」には、まだ知らない理由がある。';
+ const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+ let i=0, timer=null;
+ const close=()=>{intro.classList.add('out');clearInterval(timer);setTimeout(()=>{intro.remove();$('#l0').focus()},600)};
+ if(still) typed.textContent=msg;
+ else setTimeout(()=>{timer=setInterval(()=>{typed.textContent=msg.slice(0,++i);if(i>=msg.length)clearInterval(timer)},70)},1300);
+ intro.onclick=close; intro.onkeydown=e=>{if(e.key==='Enter'||e.key===' ')close()};
+}
+// ---------- AI hookup ----------
+setMode();
+if(window.claude&&claude.use){
+ claude.use('sample').then(async s=>{sample=s; if(s){try{canImg=!!(await s.limits()).images}catch(e){canImg=false}} setMode()}).catch(()=>setMode());
+}
+}
+</script>
+</body>
+</html>
