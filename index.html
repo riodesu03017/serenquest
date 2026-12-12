@@ -14,6 +14,7 @@ body{margin:0;background:linear-gradient(180deg,#e6f8f4,#f7fcfb 40%,#fffbe9);min
 button{font:inherit;cursor:pointer}
 button:focus-visible,input:focus-visible,textarea:focus-visible,label:focus-within{outline:3px solid var(--teal);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+body.trial::after{content:'体験版（回答例で動作）';position:fixed;bottom:12px;right:12px;z-index:9999;background:#ffd84d;color:#14262b;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;box-shadow:0 2px 6px rgba(0,0,0,.15);pointer-events:none}
 </style>
 </head>
 <body>
@@ -203,7 +204,7 @@ async function ai(prompt,opts){
  try{return await sample.json(prompt,Object.assign({modelTier:'default'},opts||{}));}
  catch(e){ if(e&&(e.code==='not_granted'||e.code==='rate_limited')){S.offline=true;setMode()} throw e;}
 }
-function setMode(){modeEl.textContent=(sample&&!S.offline)?'AIの回答はClaudeがその場で生成しています。':'AIに接続できないため、用意した例の回答で動いています。'}
+function setMode(){const on=!!(sample&&!S.offline);modeEl.textContent=on?'AIの回答はClaudeがその場で生成しています。':'【体験版】この画面では、用意した回答例で動いています（実際のサービスではAIが一人ひとりに合わせて生成します）。';document.body.classList.toggle('trial',!on)}
 
 // ---------- step 1 ----------
 const chk=()=>$('#go').classList.toggle('ready',[0,1,2].every(i=>$('#l'+i).value.trim()));
@@ -337,7 +338,8 @@ async function reveal(){
 }
 // ---------- AI hookup ----------
 setMode();
-if(window.claude&&claude.use){
+const AI_UNTIL=Date.parse('2026-12-17T00:00:00+09:00');
+if(window.claude&&claude.use&&Date.now()<AI_UNTIL){
  claude.use('sample').then(async s=>{sample=s; if(s){try{canImg=!!(await s.limits()).images}catch(e){canImg=false}} setMode()}).catch(()=>setMode());
 }
 }
